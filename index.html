@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PotatoFlix</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  font-family: 'Segoe UI', sans-serif;
+  background:linear-gradient(180deg,#000,#0f0f0f);
+  color:white;
+  overflow-x:hidden;
+}
+
+/* HEADER */
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:20px;
+  position:fixed;
+  width:100%;
+  z-index:1000;
+  background:linear-gradient(to bottom, rgba(0,0,0,0.9), transparent);
+  backdrop-filter:blur(10px);
+}
+
+.logo{
+  font-size:26px;
+  font-weight:bold;
+  color:#f5c518;
+  letter-spacing:1px;
+}
+
+.admin-btn{
+  width:45px;
+  height:45px;
+  border:none;
+  border-radius:12px;
+  background:#f5c518;
+  font-size:22px;
+  font-weight:bold;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+.admin-btn:hover{
+  transform:scale(1.1);
+  box-shadow:0 0 20px #f5c518;
+}
+
+/* HERO */
+#hero{
+  height:85vh;
+  background-size:cover;
+  background-position:center;
+  display:flex;
+  align-items:flex-end;
+  padding:40px;
+  transition:1s ease;
+  animation:zoomHero 15s infinite alternate;
+}
+
+@keyframes zoomHero{
+  from{background-size:100%;}
+  to{background-size:110%;}
+}
+
+.overlay{
+  max-width:500px;
+  animation:fadeUp 1s ease;
+}
+
+@keyframes fadeUp{
+  from{opacity:0; transform:translateY(30px);}
+  to{opacity:1; transform:translateY(0);}
+}
+
+.overlay h1{
+  font-size:36px;
+  margin-bottom:15px;
+}
+
+.overlay button{
+  padding:12px 25px;
+  border:none;
+  border-radius:30px;
+  background:#f5c518;
+  font-weight:bold;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+.overlay button:hover{
+  box-shadow:0 0 25px #f5c518;
+  transform:scale(1.05);
+}
+
+/* SECTION */
+.section{
+  margin-top:-60px;
+  padding:20px;
+}
+
+.section h2{
+  margin-bottom:10px;
+}
+
+/* MOVIE ROW */
+.row{
+  display:flex;
+  overflow-x:auto;
+  gap:15px;
+  scroll-behavior:smooth;
+}
+
+.row::-webkit-scrollbar{
+  height:6px;
+}
+
+.row::-webkit-scrollbar-thumb{
+  background:#f5c518;
+  border-radius:10px;
+}
+
+/* CARD */
+.card{
+  min-width:160px;
+  transition:0.4s;
+  cursor:pointer;
+  border-radius:12px;
+  overflow:hidden;
+  position:relative;
+}
+
+.card img{
+  width:100%;
+  border-radius:12px;
+  transition:0.4s;
+}
+
+.card:hover{
+  transform:scale(1.15) rotateY(8deg);
+  z-index:5;
+}
+
+.card:hover img{
+  filter:brightness(1.2);
+}
+
+/* ADMIN PANEL */
+#adminPanel{
+  position:fixed;
+  bottom:-100%;
+  left:0;
+  width:100%;
+  background:#111;
+  padding:20px;
+  border-top-left-radius:25px;
+  border-top-right-radius:25px;
+  transition:0.5s;
+  max-height:85vh;
+  overflow:auto;
+}
+
+#adminPanel.active{
+  bottom:0;
+}
+
+input{
+  width:100%;
+  padding:10px;
+  margin-top:10px;
+  border-radius:8px;
+  border:none;
+  background:#222;
+  color:white;
+}
+
+button{
+  margin-top:15px;
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:25px;
+  background:#f5c518;
+  font-weight:bold;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button:hover{
+  box-shadow:0 0 20px #f5c518;
+}
+
+/* CINEMA MODE */
+video{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  🥔 <span class="logo">PotatoFlix</span>
+  <button class="admin-btn" onclick="toggleAdmin()">+</button>
+</header>
+
+<div id="hero">
+  <div class="overlay">
+    <h1 id="heroTitle">Nenhum filme</h1>
+    <button onclick="playHero()">▶ Assistir</button>
+  </div>
+</div>
+
+<div class="section">
+  <h2>🔥 Populares</h2>
+  <div class="row" id="moviesRow"></div>
+</div>
+
+<div id="adminPanel">
+  <h3>Publicar Filme</h3>
+  <input type="text" id="title" placeholder="Nome do Filme">
+  <input type="text" id="imageUrl" placeholder="Link da Capa">
+  <input type="file" id="imageFile" accept="image/*">
+  <input type="text" id="videoUrl" placeholder="Link do Vídeo">
+  <input type="file" id="videoFile" accept="video/*">
+  <button onclick="addMovie()">Publicar</button>
+</div>
+
+<script>
+const moviesRow = document.getElementById("moviesRow");
+const adminPanel = document.getElementById("adminPanel");
+let movies = JSON.parse(localStorage.getItem("potatoMovies")) || [];
+
+function toggleAdmin(){
+  adminPanel.classList.toggle("active");
+}
+
+function saveMovies(){
+  localStorage.setItem("potatoMovies", JSON.stringify(movies));
+}
+
+function renderMovies(){
+  moviesRow.innerHTML="";
+
+  if(movies.length>0){
+    document.getElementById("hero").style.backgroundImage=
+    `url(${movies[0].image})`;
+    document.getElementById("heroTitle").innerText=
+    movies[0].title;
+  }
+
+  movies.forEach(movie=>{
+    const card=document.createElement("div");
+    card.className="card";
+    card.innerHTML=`<img src="${movie.image}">`;
+    card.onclick=()=>{
+      document.getElementById("hero").style.backgroundImage=
+      `url(${movie.image})`;
+      document.getElementById("heroTitle").innerText=
+      movie.title;
+    };
+    moviesRow.appendChild(card);
+  });
+}
+
+function addMovie(){
+  const title=document.getElementById("title").value;
+  const imageUrl=document.getElementById("imageUrl").value;
+  const videoUrl=document.getElementById("videoUrl").value;
+  const imageFile=document.getElementById("imageFile").files[0];
+  const videoFile=document.getElementById("videoFile").files[0];
+
+  let imageSrc=imageUrl;
+  let videoSrc=videoUrl;
+
+  if(imageFile) imageSrc=URL.createObjectURL(imageFile);
+  if(videoFile) videoSrc=URL.createObjectURL(videoFile);
+
+  if(!title||!imageSrc||!videoSrc){
+    alert("Preencha tudo!");
+    return;
+  }
+
+  movies.push({title,image:imageSrc,video:videoSrc});
+  saveMovies();
+  renderMovies();
+  toggleAdmin();
+}
+
+function playHero(){
+  const hero=document.getElementById("hero");
+  const heroTitle=document.getElementById("heroTitle").innerText;
+  const movie=movies.find(m=>m.title===heroTitle);
+
+  if(movie){
+    hero.innerHTML=`
+    <video src="${movie.video}" controls autoplay></video>
+    `;
+  }
+}
+
+renderMovies();
+</script>
+
+</body>
+  </html>
